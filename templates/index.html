@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse</title>
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="Stay up to date with the latest Google Cloud BigQuery features, issues, deprecations, and improvements. Real-time updates and Twitter sharing.">
+    <meta name="keywords" content="BigQuery, Google Cloud, Release Notes, Data Warehouse, Database, Cloud Computing">
+    <meta name="author" content="BigQuery Release Pulse">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- App Container -->
+    <div class="app-layout">
+        <!-- Sidebar or Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="brand">
+                    <div class="brand-logo">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="brand-text">
+                        <h1>BigQuery Pulse</h1>
+                        <span class="brand-tagline">Release Notes Dashboard</span>
+                    </div>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="sync-status" id="sync-status">
+                        <span class="pulse-dot"></span>
+                        <span class="status-text">Checking for updates...</span>
+                    </div>
+                    <button class="btn btn-icon btn-secondary" id="theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+                        <i class="fas fa-sun font-sun"></i>
+                        <i class="fas fa-moon font-moon"></i>
+                    </button>
+                    <button class="btn btn-primary btn-refresh" id="refresh-btn" title="Refresh Release Notes">
+                        <i class="fas fa-rotate spinner-icon" id="refresh-spinner"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Filter & Search Controls -->
+            <section class="controls-section">
+                <div class="search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition, export)..." autocomplete="off">
+                    <button class="clear-search" id="clear-search" style="display: none;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="filters-container">
+                    <div class="filter-label">Filter by type:</div>
+                    <div class="filter-pills" id="filter-pills">
+                        <button class="pill active" data-filter="all">All</button>
+                        <button class="pill" data-filter="feature">Feature</button>
+                        <button class="pill" data-filter="issue">Issue</button>
+                        <button class="pill" data-filter="changed">Changed</button>
+                        <button class="pill" data-filter="deprecation">Deprecation</button>
+                        <button class="pill" data-filter="other">Other</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Active Filters Info & Counter -->
+            <div class="results-meta" id="results-meta" style="display: none;">
+                <span id="results-count">Showing 0 of 0 updates</span>
+                <button class="btn-text-link" id="reset-filters" style="display: none;">Clear all filters</button>
+            </div>
+
+            <!-- Release Notes Feed -->
+            <section class="feed-section">
+                <!-- Loading State -->
+                <div class="loading-state" id="loading-state">
+                    <div class="loader"></div>
+                    <p>Fetching the latest release notes from Google Cloud...</p>
+                </div>
+
+                <!-- Error State -->
+                <div class="error-state" id="error-state" style="display: none;">
+                    <div class="error-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h3>Failed to Load Release Notes</h3>
+                    <p id="error-message">Something went wrong while fetching the data feed.</p>
+                    <button class="btn btn-primary" id="retry-btn">
+                        <i class="fas fa-redo"></i> Retry Fetch
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <div class="empty-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h3>No Updates Found</h3>
+                    <p>Try adjusting your search keywords or active filter pills.</p>
+                    <button class="btn btn-secondary" id="clear-filters-btn">Reset Filters</button>
+                </div>
+
+                <!-- Feed Container -->
+                <div class="feed-timeline" id="feed-timeline" style="display: none;">
+                    <!-- Content will be injected dynamically via JS -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-backdrop" id="tweet-modal" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <i class="fab fa-x-twitter twitter-title-icon"></i>
+                    <h2>Compose Tweet</h2>
+                </div>
+                <button class="btn-close-modal" id="close-modal" aria-label="Close modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Mock Post Preview -->
+                <div class="mock-tweet-container">
+                    <div class="tweet-header">
+                        <div class="tweet-avatar">
+                            <div class="avatar-inner">BQ</div>
+                        </div>
+                        <div class="tweet-user-info">
+                            <span class="tweet-display-name">BigQuery Pulse</span>
+                            <span class="tweet-handle">@BigQueryPulse</span>
+                        </div>
+                    </div>
+                    <div class="tweet-content-preview" id="tweet-preview-text">
+                        <!-- Auto updated from composer -->
+                    </div>
+                </div>
+
+                <!-- Composer Textarea -->
+                <div class="composer-container">
+                    <label for="tweet-textarea" class="composer-label">Edit your post text:</label>
+                    <textarea id="tweet-textarea" rows="5" maxlength="500" placeholder="What's happening?"></textarea>
+                    
+                    <div class="composer-footer">
+                        <div class="character-counter" id="char-counter">
+                            <span id="current-char-count">0</span> / <span class="max-chars">280</span>
+                        </div>
+                        <div class="composer-warning" id="char-warning" style="display: none;">
+                            <i class="fas fa-exclamation-circle"></i> Text exceeds 280 characters limit.
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-tweet-btn">Cancel</button>
+                <button class="btn btn-twitter" id="submit-tweet-btn">
+                    <i class="fab fa-x-twitter"></i> Post on X
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification for Copy feedbacks -->
+    <div class="toast-notification" id="toast-notification">
+        <i class="fas fa-check-circle toast-icon"></i>
+        <span class="toast-message" id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
